@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1200">
+  <title>(주)동호산업 - 위치 기반 거래처 및 부직포 오더 관리 시스템</title>
+  
+  <!-- Google Fonts: Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" 
+        crossorigin="" />
+        
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="styles.css?v=3.6">
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- html2pdf.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <!-- jsPDF standalone CDN (for individual label page PDF generation) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- html2canvas CDN (for individual label page rendering) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body class="light-theme">
+  <!-- Full Screen Map Container -->
+  <div id="map"></div>
+
+  <!-- Authentication Portal (Login / Register Screen) -->
+  <div class="auth-portal" id="auth-portal">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo">
+          <i data-lucide="factory" style="width:24px;height:24px;color:var(--accent-cyan);"></i>
+        </div>
+        <h2>(주)동호산업 MES</h2>
+        <p id="auth-subtitle">생산 및 물류 통합 관리 시스템</p>
+      </div>
+
+      <!-- Login Form -->
+      <form id="form-login" class="auth-form active">
+        <div class="form-group">
+          <label for="login-email">이메일 주소</label>
+          <input type="email" id="login-email" placeholder="example@dongho.com" required style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 10px 12px; border-radius: 12px; color: var(--text-primary); font-size: 0.82rem; outline: none; margin-top:4px;">
+        </div>
+        <div class="form-group">
+          <label for="login-password">비밀번호</label>
+          <input type="password" id="login-password" placeholder="비밀번호 입력" required style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 10px 12px; border-radius: 12px; color: var(--text-primary); font-size: 0.82rem; outline: none; margin-top:4px;">
+        </div>
+        <button type="submit" class="primary-btn auth-btn" style="width: 100%; padding: 12px; margin-top: 10px; border-radius: 12px; font-weight: 700; cursor: pointer;">로그인</button>
+        <div class="auth-toggle-link" style="text-align: center; margin-top: 16px; font-size: 0.76rem; color: var(--text-muted);">
+          <span>계정이 없으신가요? </span>
+          <a href="#" id="link-go-to-register" style="color: var(--accent-cyan); text-decoration: none; font-weight: 600;">회원가입</a>
+        </div>
+      </form>
+
+      <!-- Register Form -->
+      <form id="form-register" class="auth-form" style="display: none;">
+        <div class="form-group">
+          <label for="register-name">이름 및 부서</label>
+          <input type="text" id="register-name" placeholder="예: 홍길동 대리 (생산관리팀)" required style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 10px 12px; border-radius: 12px; color: var(--text-primary); font-size: 0.82rem; outline: none; margin-top:4px;">
+        </div>
+        <div class="form-group">
+          <label for="register-email">이메일 주소</label>
+          <input type="email" id="register-email" placeholder="example@dongho.com" required style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 10px 12px; border-radius: 12px; color: var(--text-primary); font-size: 0.82rem; outline: none; margin-top:4px;">
+        </div>
+        <div class="form-group">
+          <label for="register-password">비밀번호 (6자리 이상)</label>
+          <input type="password" id="register-password" placeholder="비밀번호 입력" required style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 10px 12px; border-radius: 12px; color: var(--text-primary); font-size: 0.82rem; outline: none; margin-top:4px;">
+        </div>
+        <div class="form-group">
+          <label for="register-password-confirm">비밀번호 확인</label>
+          <input type="password" id="register-password-confirm" placeholder="비밀번호 재입력" required style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 10px 12px; border-radius: 12px; color: var(--text-primary); font-size: 0.82rem; outline: none; margin-top:4px;">
+        </div>
+        <button type="submit" class="primary-btn auth-btn" style="width: 100%; padding: 12px; margin-top: 10px; border-radius: 12px; font-weight: 700; cursor: pointer;">회원가입</button>
+        <div class="auth-toggle-link" style="text-align: center; margin-top: 16px; font-size: 0.76rem; color: var(--text-muted);">
+          <span>이미 계정이 있으신가요? </span>
+          <a href="#" id="link-go-to-login" style="color: var(--accent-cyan); text-decoration: none; font-weight: 600;">로그인</a>
+        </div>
+      </form>
+
+      <!-- Pending Approval Screen -->
+      <div id="auth-pending" class="auth-form" style="display: none; flex-direction: column; gap: 16px; text-align: center;">
+        <div style="width: 50px; height: 50px; background: rgba(245, 158, 11, 0.05); border: 1.5px solid rgba(245, 158, 11, 0.25); box-shadow: 0 0 15px rgba(245, 158, 11, 0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px auto;">
+          <i data-lucide="shield-alert" style="color: var(--accent-orange); width: 22px; height: 22px;"></i>
+        </div>
+        <h3 style="color: var(--text-primary); font-family: var(--font-display); font-weight: 700; margin: 0;">가입 승인 대기 중</h3>
+        <p style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; margin: 0;">
+          시스템 사용을 위한 승인 대기 단계입니다.<br>
+          관리자(<span style="color: var(--accent-cyan); font-weight: 600;">znenter83@gmail.com</span>)의 승인 완료 후 시스템에 접속하실 수 있습니다.
+        </p>
+        <button type="button" id="btn-pending-logout" class="danger-btn" style="width: 100%; padding: 12px; border-radius: 12px; font-weight: 700; cursor: pointer; display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 10px;">
+          <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+          <span>로그아웃</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Control Dashboard Panel -->
+  <main class="dashboard" id="dashboard">
+    <!-- Brand Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo" style="background: #ffffff; box-shadow: 0 0 10px rgba(0, 240, 255, 0.2); width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+          <img src="logo.png" alt="(주)동호산업 로고" style="width: 90%; height: 90%; object-fit: contain;">
+        </div>
+        <div>
+          <h1>(주)동호산업</h1>
+          <span class="sub-brand">부직포 거래처 및 오더 관리 시스템</span>
+        </div>
+      </div>
+      <div class="header-actions" style="display: flex; gap: 8px;">
+        <span class="user-display-name" id="user-display-name" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600; display: flex; align-items: center;">-</span>
+        <a class="profile-btn" href="https://dongho123.imweb.me/" target="_blank" title="(주)동호산업 홈페이지 바로가기" style="display: flex; align-items: center; justify-content: center; text-decoration: none;">
+          <i data-lucide="package" style="width: 18px; height: 18px; color: var(--accent-cyan);"></i>
+        </a>
+        <button class="profile-btn" aria-label="Toggle Dashboard" id="btn-toggle-dashboard" title="대시보드 접기/열기">
+          <i data-lucide="chevron-down" id="toggle-dashboard-icon" style="width: 18px; height: 18px; color: var(--text-secondary);"></i>
+        </button>
+        <button class="profile-btn" aria-label="Sign Out" id="btn-logout" title="로그아웃" style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.15);">
+          <i data-lucide="log-out" style="width: 18px; height: 18px; color: #ef4444;"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Company Info Bar -->
+    <div class="company-info-bar">
+      <a href="https://map.naver.com/v5/search/충북 음성군 금왕읍 금일로284번길 12" target="_blank" class="company-info-item" title="소재지: 충북 음성군 금왕읍 금일로284번길 12">
+        <i data-lucide="map-pin"></i>
+        <span>충북 음성군 금왕읍 금일로284번길 12</span>
+      </a>
+      <div class="company-info-divider"></div>
+      <a href="tel:043-878-6224" class="company-info-item" title="전화번호: 043-878-6224">
+        <i data-lucide="phone"></i>
+        <span>043-878-6224</span>
+      </a>
+      <div class="company-info-divider"></div>
+      <div class="company-info-item" style="cursor: default;" title="대표자: 최진호">
+        <i data-lucide="user"></i>
+        <span>최진호 대표</span>
+      </div>
+      <div class="company-info-divider"></div>
+      <div class="company-info-item" style="cursor: default;" title="사업자등록번호: 202-87-00266">
+        <i data-lucide="file-text"></i>
+        <span>202-87-00266</span>
+      </div>
+      <div class="company-info-divider"></div>
+      <a href="https://blog.naver.com/dongho_ind" target="_blank" class="company-info-item" title="(주)동호산업 블로그 바로가기">
+        <i data-lucide="external-link"></i>
+        <span>블로그</span>
+      </a>
+    </div>
+
+    <!-- Tab Navigation -->
+    <nav class="tab-navigation">
+      <button class="tab-btn active" id="tab-clients" data-tab="panel-clients">
+        <i data-lucide="users"></i>
+        <span>거래처 관리</span>
+      </button>
+      <button class="tab-btn" id="tab-orders" data-tab="panel-orders">
+        <i data-lucide="clipboard-list"></i>
+        <span>오더 현황</span>
+      </button>
+      <button class="tab-btn" id="tab-approvals" data-tab="panel-approvals" style="display: none;">
+        <i data-lucide="user-check"></i>
+        <span>가입 승인</span>
+      </button>
+      <button class="tab-btn" id="tab-db-backup" data-tab="panel-db-backup" style="display: none;">
+        <i data-lucide="database"></i>
+        <span>백업 및 복구</span>
+      </button>
+    </nav>
+
+    <!-- TAB PANEL 1: CLIENTS LIST -->
+    <section class="panel active" id="panel-clients">
+      <div class="welcome-text">
+        <h2>거래처 목록</h2>
+        <p>물류망 내 등록된 부직포 거래처 관리</p>
+      </div>
+
+      <div class="action-bar">
+        <button class="primary-btn" id="btn-trigger-add-client" style="flex-shrink: 0; padding: 10px 14px;">
+          <i data-lucide="user-plus"></i>
+          <span>신규 등록</span>
+        </button>
+        <div class="search-box">
+          <i data-lucide="search"></i>
+          <input type="text" id="search-client-input" placeholder="거래처명 검색...">
+        </div>
+      </div>
+
+      <!-- Clients List Scrollable -->
+      <div class="list-container" id="client-list-container">
+        <!-- Will be populated dynamically by JS -->
+        <div class="empty-list" id="client-empty">
+          <i data-lucide="users-round"></i>
+          <p>등록된 거래처가 없습니다.<br>위의 버튼이나 지도를 클릭하여 추가하세요.</p>
+        </div>
+      </div>
+
+      <div class="instructions-card">
+        <i data-lucide="help-circle"></i>
+        <span>지도 위의 빈 공간을 클릭해도 해당 지점에 신규 거래처를 등록할 수 있습니다.</span>
+      </div>
+    </section>
+
+    <!-- TAB PANEL 2: ORDERS LIST -->
+    <section class="panel" id="panel-orders">
+      <div class="welcome-text">
+        <h2>전체 오더 현황</h2>
+        <p>부직포 생산 및 배송 현황</p>
+      </div>
+
+      <!-- Order Action Buttons -->
+      <div class="action-bar" style="gap: 8px; margin-bottom: 12px; display: flex; flex-direction: column; width: 100%;">
+        <div style="display: flex; gap: 8px; width: 100%;">
+          <button class="secondary-btn" id="btn-open-report" style="flex: 1; padding: 10px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; justify-content: center; border-radius: 12px; cursor: pointer; background: rgba(0, 240, 255, 0.04); border: 1px solid rgba(0, 240, 255, 0.15); color: var(--text-primary); transition: all 0.2s;" title="미완료 오더 현황 리포트 보기">
+            <i data-lucide="file-bar-chart-2" style="width: 15px; height: 15px; color: var(--accent-cyan);"></i>
+            <span style="font-weight: 600;">생산 리포트</span>
+          </button>
+          <button class="secondary-btn" id="btn-open-schedule" style="flex: 1; padding: 10px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; justify-content: center; border-radius: 12px; cursor: pointer; background: rgba(245, 158, 11, 0.04); border: 1px solid rgba(245, 158, 11, 0.15); color: var(--text-primary); transition: all 0.2s;" title="대기 오더 생산 순서 스케줄 관리">
+            <i data-lucide="list-ordered" style="width: 15px; height: 15px; color: var(--accent-orange);"></i>
+            <span style="font-weight: 600;">생산 스케줄</span>
+          </button>
+        </div>
+        <div style="display: flex; gap: 8px; width: 100%;">
+          <button class="secondary-btn" id="btn-open-delivery-report" style="flex: 1; padding: 10px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; justify-content: center; border-radius: 12px; cursor: pointer; background: rgba(168, 85, 247, 0.04); border: 1px solid rgba(168, 85, 247, 0.15); color: var(--text-primary); transition: all 0.2s;" title="배송 대기 리포트 보기">
+            <i data-lucide="truck" style="width: 15px; height: 15px; color: #a855f7;"></i>
+            <span style="font-weight: 600;">배송대기 리포트</span>
+          </button>
+          <button class="secondary-btn" id="btn-open-delivery-completed-report" style="flex: 1; padding: 10px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; justify-content: center; border-radius: 12px; cursor: pointer; background: rgba(16, 185, 129, 0.04); border: 1px solid rgba(16, 185, 129, 0.15); color: var(--text-primary); transition: all 0.2s;" title="배송 완료 리포트 보기">
+            <i data-lucide="check-check" style="width: 15px; height: 15px; color: var(--accent-green);"></i>
+            <span style="font-weight: 600;">배송완료 리포트</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Order Filter Chips -->
+      <div class="filter-chips" id="status-filter-chips">
+        <button class="chip active" data-filter="all">전체</button>
+        <button class="chip" data-filter="pending">대기</button>
+        <button class="chip" data-filter="production">생산중</button>
+        <button class="chip" data-filter="shipped">배송대기</button>
+        <button class="chip" data-filter="completed">완료</button>
+      </div>
+
+      <!-- Line Filter Chips -->
+      <div class="filter-chips" style="margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 8px;" id="line-filter-chips">
+        <button class="chip active" data-line-filter="all">라인 전체</button>
+        <button class="chip" data-line-filter="SB1라인">SB1라인</button>
+        <button class="chip" data-line-filter="SB2라인">SB2라인</button>
+      </div>
+
+      <!-- Orders List Scrollable -->
+      <div class="list-container" id="order-list-container">
+        <!-- Will be populated dynamically by JS -->
+        <div class="empty-list" id="order-empty">
+          <i data-lucide="file-text"></i>
+          <p>등록된 오더가 없습니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: CLIENT REGISTRATION FORM (SLIDE UP) -->
+    <section class="panel" id="panel-add-client">
+      <div class="panel-header">
+        <button class="back-btn btn-close-panel" data-target="panel-clients">
+          <i data-lucide="arrow-left"></i>
+        </button>
+        <h2 id="add-client-title">거래처 신규 등록</h2>
+      </div>
+
+      <form id="form-add-client" class="form-grid">
+        <div class="form-group">
+          <label for="client-name">거래처명 <span class="required">*</span></label>
+          <input type="text" id="client-name" placeholder="예: (주)한결텍스" required>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="client-owner">대표자명</label>
+            <input type="text" id="client-owner" placeholder="예: 홍길동">
+          </div>
+          <div class="form-group">
+            <label for="client-phone">연락처 <span class="required">*</span></label>
+            <input type="tel" id="client-phone" placeholder="예: 010-1234-5678" required>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="client-lat">위도 (Lat)</label>
+            <input type="number" step="any" id="client-lat" placeholder="예: 37.0041">
+          </div>
+          <div class="form-group">
+            <label for="client-lng">경도 (Lng)</label>
+            <input type="number" step="any" id="client-lng" placeholder="예: 127.5568">
+          </div>
+        </div>
+
+
+        <div class="form-group">
+          <label for="client-memo">소재지 및 메모</label>
+          <div style="display: flex; gap: 8px;">
+            <textarea id="client-memo" placeholder="거래처 주소 혹은 배송 시 특이사항 기입" style="flex-grow: 1; min-height: 60px;"></textarea>
+            <button type="button" id="btn-geocode-client" class="secondary-btn" style="padding: 10px 14px; align-self: flex-start; height: auto; border: 1px solid var(--accent-cyan); color: var(--accent-cyan); background: rgba(0, 240, 255, 0.05); white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 4px;">
+              <i data-lucide="map-pin" style="width: 16px; height: 16px;"></i> 위치 찾기
+            </button>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="secondary-btn btn-close-panel" data-target="panel-clients">취소</button>
+          <button type="submit" id="btn-save-client" class="primary-btn flex-1">거래처 저장</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- PANEL 4: CLIENT DETAILS & ORDERS VIEW -->
+    <section class="panel" id="panel-client-detail">
+      <div class="panel-header">
+        <button class="back-btn btn-close-panel" data-target="panel-clients">
+          <i data-lucide="arrow-left"></i>
+        </button>
+        <h2 id="detail-client-title">거래처 정보</h2>
+      </div>
+
+      <div class="client-info-card">
+        <div class="info-row">
+          <i data-lucide="user"></i>
+          <div>
+            <span class="label">대표자</span>
+            <span class="val" id="detail-client-owner">-</span>
+          </div>
+        </div>
+        <div class="info-row">
+          <i data-lucide="phone"></i>
+          <div>
+            <span class="label">연락처</span>
+            <span class="val" id="detail-client-phone">-</span>
+          </div>
+        </div>
+        <div class="info-row">
+          <i data-lucide="map-pin"></i>
+          <div>
+            <span class="label">주소 및 메모</span>
+            <span class="val" id="detail-client-memo">-</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row" style="display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 10px;">
+        <button class="primary-btn" id="btn-view-client-orders" style="width: 100%; padding: 12px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+          <i data-lucide="clipboard-list"></i>
+          <span>거래처 오더 목록 보기</span>
+        </button>
+        <div style="display: flex; gap: 8px; width: 100%;">
+          <button class="primary-btn flex-1" id="btn-trigger-add-order">
+            <i data-lucide="plus-circle"></i>
+            <span>새 오더 등록</span>
+          </button>
+          <button class="secondary-btn" id="btn-edit-client" style="padding: 10px 14px; border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(0, 240, 255, 0.03); border: 1px solid var(--border-color); color: var(--text-primary); transition: all 0.2s;" title="거래처 수정">
+            <i data-lucide="edit" style="width:16px;height:16px;color:var(--accent-cyan);"></i>
+            <span>수정</span>
+          </button>
+          <button class="danger-btn" id="btn-delete-client" title="거래처 삭제" style="flex-shrink: 0;">
+            <i data-lucide="trash-2"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4-2: CLIENT ORDERS VIEW -->
+    <section class="panel" id="panel-client-orders">
+      <div class="panel-header">
+        <button class="back-btn" id="btn-back-to-client-detail-from-orders">
+          <i data-lucide="arrow-left"></i>
+        </button>
+        <h2 id="orders-client-title">거래처 오더 목록</h2>
+        <span class="target-client-sub" id="orders-client-subtitle">거래처명</span>
+      </div>
+
+      <!-- Specific Client Orders -->
+      <div class="list-container compact-list" id="client-orders-list" style="max-height: none; flex-grow: 1; min-height: 250px;">
+        <!-- Dyn JS -->
+      </div>
+
+      <div class="action-row" style="display: flex; gap: 8px; width: 100%;">
+        <button class="primary-btn flex-1" id="btn-trigger-add-order-from-list">
+          <i data-lucide="plus-circle"></i>
+          <span>새 오더 등록</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- PANEL 5: ORDER REGISTRATION FORM -->
+    <section class="panel" id="panel-add-order">
+      <div class="panel-header">
+        <button class="back-btn" id="btn-back-to-client-detail">
+          <i data-lucide="arrow-left"></i>
+        </button>
+        <h2 id="add-order-title">새 부직포 오더 등록</h2>
+        <span class="target-client-sub" id="order-target-client-name">거래처명</span>
+      </div>
+
+      <!-- 이전 주문 사양 불러오기 영역 -->
+      <div class="previous-orders-selector" id="previous-orders-selector-container">
+        <span class="selector-title"><i data-lucide="history"></i> 이전 주문 사양 불러오기</span>
+        <div class="previous-orders-list" id="previous-orders-load-list">
+          <!-- JS에서 동적으로 채워짐 -->
+        </div>
+      </div>
+
+      <form id="form-add-order" class="form-grid">
+        <!-- Fabric Spec Parameters -->
+        <div class="welcome-text style-sub">
+          <h3>부직포(Non-Woven) 사양 기입</h3>
+        </div>
+
+        <div class="form-group">
+          <label for="order-production-line">생산 라인 <span class="required">*</span></label>
+          <select id="order-production-line" required style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 10px 12px; border-radius: 12px; color: var(--text-primary); font-size: 0.82rem; outline: none; width: 100%;">
+            <option value="SB1라인">SB1라인 (최대 폭 3500mm / 3.5M)</option>
+            <option value="SB2라인" selected>SB2라인 (최대 폭 2800mm / 2.8M)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="order-product-code">제품코드 <span class="required">*</span></label>
+          <input type="text" id="order-product-code" value="부직포" placeholder="예: 부직포, DF-100" required style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 10px 12px; border-radius: 12px; color: var(--text-primary); font-size: 0.82rem; outline: none; width: 100%;">
+        </div>
+
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <label for="fabric-color" style="margin: 0;">컬러 <span class="required">*</span></label>
+            <button type="button" id="btn-open-color-manager" style="background: none; border: none; color: var(--accent-cyan); font-size: 0.72rem; cursor: pointer; display: flex; align-items: center; gap: 4px; font-weight: 600; padding: 0;">
+              <i data-lucide="plus-circle" style="width: 12px; height: 12px;"></i>
+              <span>컬러 추가/관리</span>
+            </button>
+          </div>
+          <select id="fabric-color" required>
+            <!-- Will be populated dynamically from Firestore -->
+          </select>
+        </div>
+
+        <!-- 가공 특성 (Processing Options) -->
+        <div class="form-group">
+          <label>가공 특성 (옵션 코드)</label>
+          <div class="processing-options">
+            <label class="option-checkbox checked">
+              <input type="checkbox" id="proc-normal" value="1" checked>
+              <span>일반 (1)</span>
+            </label>
+            <label class="option-checkbox">
+              <input type="checkbox" id="proc-uv" value="2">
+              <span>UV (2)</span>
+            </label>
+            <label class="option-checkbox">
+              <input type="checkbox" id="proc-hydro" value="3">
+              <span>친수 (3)</span>
+            </label>
+            <label class="option-checkbox">
+              <input type="checkbox" id="proc-flame" value="4">
+              <span>난연 (4)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="fabric-gsm">평량 (Basis Weight) <span class="required">*</span></label>
+            <div class="input-unit">
+              <input type="number" id="fabric-gsm" value="60" min="5" max="300" required>
+              <span class="unit">GSM</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="fabric-width">폭 (Width) <span class="required">*</span></label>
+            <div class="input-unit">
+              <input type="number" id="fabric-width" value="1600" min="50" max="5000" required>
+              <span class="unit">mm</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="fabric-length">길이 (Length) <span class="required">*</span></label>
+            <div class="input-unit">
+              <input type="number" id="fabric-length" value="1000" min="10" max="10000" required>
+              <span class="unit">m</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="fabric-weight">중량 (Weight) <span class="required">*</span></label>
+            <div class="input-unit">
+              <input type="number" id="fabric-weight" value="45" min="0.01" max="1000" step="0.01" required>
+              <span class="unit">kg</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="fabric-qty">주문 수량 <span class="required">*</span></label>
+          <div class="input-unit">
+            <input type="number" id="fabric-qty" value="10" min="1" required>
+            <span class="unit">롤 (Rolls)</span>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="order-total-weight">총중량 (자동 계산)</label>
+            <div class="input-unit">
+              <input type="number" id="order-total-weight" step="0.01" readonly>
+              <span class="unit">kg</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="order-due-date">납기일자 <span class="required">*</span></label>
+            <input type="date" id="order-due-date" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="order-memo">요청사항</label>
+          <textarea id="order-memo" placeholder="예: 파렛트 종류, 제품 특성, 적재 방법 등 메모 기입" style="height: 60px;"></textarea>
+        </div>
+
+        <!-- Generated Name Preview Card -->
+        <div class="generated-preview">
+          <span class="preview-title">조합 완성 제품명 (자동 생성)</span>
+          <span class="preview-name" id="fabric-name-preview">부직포 화이트_60GSM_1600mm x 1000m (45kg)</span>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="secondary-btn" id="btn-cancel-add-order">취소</button>
+          <button type="submit" id="btn-save-order" class="primary-btn flex-1">오더 등록</button>
+        </div>
+      </form>
+    </section>
+
+
+
+
+
+    <!-- TAB PANEL 7: ADMIN USER APPROVALS -->
+    <section class="panel" id="panel-approvals">
+      <div class="welcome-text">
+        <h2>가입 승인 관리</h2>
+        <p>신규 가입자의 시스템 접근 권한 승인 및 관리</p>
+      </div>
+      
+      <div class="list-container" id="approval-list-container">
+        <div class="empty-list" id="approval-empty">
+          <i data-lucide="user-check"></i>
+          <p>등록된 가입자 및 승인 대기자가 없습니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB PANEL 8: DATABASE BACKUP & RESTORE -->
+    <section class="panel" id="panel-db-backup">
+      <div class="welcome-text">
+        <h2>데이터베이스 백업 및 복구</h2>
+        <p>시스템 데이터(거래처, 오더, 컬러 규격, 가입자 정보) 백업 생성 및 복원</p>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <!-- Backup Block -->
+        <div class="order-detail-section-card" style="background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px dashed var(--border-color); padding-bottom: 8px;">
+            <i data-lucide="download" style="color: var(--accent-cyan); width: 20px; height: 20px;"></i>
+            <h4 style="margin: 0; font-family: var(--font-display); font-size: 0.9rem; color: var(--text-primary); font-weight: 700;">데이터베이스 백업 (JSON 다운로드)</h4>
+          </div>
+          <p style="font-size: 0.74rem; color: var(--text-secondary); line-height: 1.5; margin: 0;">
+            현재 시스템에 등록된 모든 거래처 정보, 부직포 오더 목록, 원단 컬러 규격, 가입자 권한 정보를 단일 JSON 파일로 추출하여 즉시 다운로드합니다.
+          </p>
+          <button type="button" id="btn-db-backup-download" class="primary-btn" style="width: auto; align-self: flex-start; padding: 10px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; margin-top: 4px;">
+            <i data-lucide="file-down" style="width: 15px; height: 15px;"></i>
+            <span>백업 다운로드</span>
+          </button>
+        </div>
+
+        <!-- Restore Block -->
+        <div class="order-detail-section-card" style="background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px dashed var(--border-color); padding-bottom: 8px;">
+            <i data-lucide="upload" style="color: var(--accent-orange); width: 20px; height: 20px;"></i>
+            <h4 style="margin: 0; font-family: var(--font-display); font-size: 0.9rem; color: var(--text-primary); font-weight: 700;">데이터베이스 복구 (JSON 파일 업로드)</h4>
+          </div>
+          <p style="font-size: 0.74rem; color: var(--text-secondary); line-height: 1.5; margin: 0;">
+            이전에 백업받은 JSON 파일을 업로드하여 데이터베이스를 과거 상태로 복원합니다.
+            <br>
+            <span style="color: var(--accent-orange); font-weight: 700;">⚠️ 주의: 복구 진행 시 현재 등록되어 있는 모든 기존 데이터는 완전히 삭제되고 파일 내역으로 덮어써집니다.</span>
+          </p>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px;">
+            <input type="file" id="input-db-restore-file" accept=".json" style="display: none;">
+            <button type="button" id="btn-trigger-file-select" class="secondary-btn" style="width: auto; padding: 10px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); color: var(--text-primary);">
+              <i data-lucide="file-json" style="width: 16px; height: 16px; color: var(--accent-cyan);"></i>
+              <span id="selected-restore-filename">JSON 백업 파일 선택...</span>
+            </button>
+            <button type="button" id="btn-db-restore-upload" class="danger-btn" style="width: auto; padding: 10px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;" disabled>
+              <i data-lucide="refresh-cw" style="width: 15px; height: 15px;"></i>
+              <span>데이터베이스 복구 실행</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Dynamic Map Controls (Floating Widget) -->
+  <div class="map-controls">
+    <button id="btn-recenter" class="control-btn" title="중앙 창고 및 거래처 전체 보기">
+      <i data-lucide="maximize"></i>
+    </button>
+    <button id="btn-toggle-theme" class="control-btn" title="지도 스타일 전환">
+      <i data-lucide="moon"></i>
+    </button>
+  </div>
+
+  <!-- Custom Alert Toast System -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" 
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" 
+          crossorigin=""></script>
+
+  <!-- Order Detail Modal -->
+  <div class="modal-overlay" id="order-detail-modal">
+    <div class="report-modal-content" style="max-width: 1160px; width: 96%;">
+      <!-- Modal Header -->
+      <header class="report-header">
+        <div class="report-brand">
+          <i data-lucide="clipboard-list" style="color: var(--accent-cyan); width: 22px; height: 22px;"></i>
+          <div>
+            <h3 style="margin: 0; font-family: var(--font-display); color: var(--text-primary);">오더 상세 내역</h3>
+            <div style="display: flex; align-items: center; gap: 8px; margin-top: 2px;">
+              <span class="report-date" id="detail-order-id" style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin: 0;">#ORD-0000</span>
+              <span class="status-badge" id="detail-order-status-badge">대기</span>
+            </div>
+          </div>
+        </div>
+        <button class="icon-btn" id="btn-back-to-orders-tab" title="닫기" style="background: none; border: none; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;">
+          <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+        </button>
+      </header>
+
+      <!-- Modal Body (3-Column Grid) -->
+      <div class="order-detail-modal-grid">
+        <!-- Column 1: Order Info & Progress -->
+        <div class="order-detail-section-card">
+          <h4>주문 정보 및 진행 상황</h4>
+          
+          <div class="client-info-card" style="background: none; border: none; padding: 0; display: flex; flex-direction: column; gap: 12px; box-shadow: none;">
+            <div class="info-row" style="margin: 0;">
+              <i data-lucide="store"></i>
+              <div>
+                <span class="label">거래처명</span>
+                <span class="val" id="detail-order-client" style="font-weight: 700; color: var(--text-primary);">-</span>
+              </div>
+            </div>
+            <div class="info-row" style="margin: 0;">
+              <i data-lucide="user"></i>
+              <div>
+                <span class="label">등록자</span>
+                <span class="val" id="detail-order-creator">-</span>
+              </div>
+            </div>
+            <div class="info-row" style="margin: 0;">
+              <i data-lucide="calendar-days"></i>
+              <div>
+                <span class="label">오더 일자</span>
+                <span class="val" id="detail-order-date">-</span>
+              </div>
+            </div>
+            <div class="info-row" style="margin: 0;">
+              <i data-lucide="calendar-check"></i>
+              <div>
+                <span class="label">납기 일자</span>
+                <span class="val" id="detail-order-due-date" style="font-weight: 700; color: var(--accent-orange);">-</span>
+              </div>
+            </div>
+            <div class="info-row" style="margin: 0;">
+              <i data-lucide="scale"></i>
+              <div>
+                <span class="label">총 중량</span>
+                <span class="val" id="detail-order-total-weight">-</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: 8px;">
+            <h5 style="margin: 0 0 12px 0; font-size: 0.76rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">오더 진행 단계</h5>
+            <!-- State progression slider visual -->
+            <div class="progress-container">
+              <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="order-progress-fill"></div>
+              </div>
+              <div class="progress-stops">
+                <span class="stop active" title="대기"><i data-lucide="clock"></i></span>
+                <span class="stop" id="stop-production" title="생산중"><i data-lucide="hammer"></i></span>
+                <span class="stop" id="stop-shipping" title="배송중"><i data-lucide="truck"></i></span>
+                <span class="stop" id="stop-completed" title="완료"><i data-lucide="check-circle2"></i></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 2: Product Specifications -->
+        <div class="order-detail-section-card">
+          <h4>제품 규격 및 사양</h4>
+          
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <span class="lbl" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">완성 제품명</span>
+            <p class="product-name-txt" id="detail-order-product-name" style="margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-primary); line-height: 1.5; background: rgba(255,255,255,0.01); border: 1px dashed var(--border-color); border-radius: 10px; padding: 12px; word-break: break-all;">-</p>
+          </div>
+
+          <div class="spec-table" style="margin-top: 8px;">
+            <div class="spec-cell"><span class="lbl">컬러</span><span class="val" id="detail-spec-color">-</span></div>
+            <div class="spec-cell"><span class="lbl">평량</span><span class="val" id="detail-spec-gsm">-</span></div>
+            <div class="spec-cell"><span class="lbl">폭</span><span class="val" id="detail-spec-width">-</span></div>
+            <div class="spec-cell"><span class="lbl">길이</span><span class="val" id="detail-spec-length">-</span></div>
+            <div class="spec-cell"><span class="lbl">중량</span><span class="val" id="detail-spec-weight">-</span></div>
+            <div class="spec-cell"><span class="lbl">수량</span><span class="val" id="detail-spec-qty">-</span></div>
+            <div class="spec-cell" style="grid-column: span 3; border-right: none; border-top: 1px solid var(--border-color); margin-top: 6px; padding-top: 10px; flex-direction: row; justify-content: center; gap: 12px; align-items: center;">
+              <span class="lbl" style="font-size:0.72rem; font-weight:700; margin: 0;">생산 배정 라인:</span>
+              <span class="val" id="detail-spec-line" style="color:var(--accent-cyan); font-size:0.9rem; font-weight:700;">-</span>
+            </div>
+          </div>
+
+          <div style="border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: 8px; flex-grow: 1; display: flex; flex-direction: column;">
+            <span class="lbl" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">요청 사항</span>
+            <p class="val" id="detail-order-memo" style="font-size: 0.82rem; margin: 8px 0 0 0; color: var(--text-secondary); white-space: pre-wrap; font-weight: normal; line-height: 1.5; text-align: left; background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; flex-grow: 1; min-height: 80px;">-</p>
+          </div>
+        </div>
+
+        <!-- Column 3: Workflows & Actions -->
+        <div class="order-detail-section-card">
+          <h4>배송 및 생산 일정 / 작업 처리</h4>
+
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed var(--border-color); padding-bottom: 10px;">
+              <span class="lbl" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">생산 시작 일시</span>
+              <span class="val" id="detail-order-start-time" style="font-size: 0.76rem; color: #a78bfa; font-weight: 600;">-</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed var(--border-color); padding-bottom: 10px;">
+              <span class="lbl" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">생산 완료 일시</span>
+              <span class="val" id="detail-order-end-time" style="font-size: 0.76rem; color: var(--accent-green); font-weight: 600;">-</span>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <span class="lbl" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">배송 시작 일시 <span id="detail-order-delivery-start-operator" style="font-weight: normal; color: #a78bfa; margin-left: 4px;"></span></span>
+              <input type="datetime-local" id="detail-order-delivery-start" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 10px; padding: 8px; color: var(--text-primary); font-size: 0.78rem; width: 100%; font-family: var(--font-body); outline: none;">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <span class="lbl" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700;">배송 완료 일시</span>
+              <input type="datetime-local" id="detail-order-delivery-end" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 10px; padding: 8px; color: var(--text-primary); font-size: 0.78rem; width: 100%; font-family: var(--font-body); outline: none;">
+            </div>
+          </div>
+
+          <div id="detail-delivery-info-section" style="display: none; flex-direction: column; gap: 8px; border-top: 1px solid var(--border-color); padding-top: 14px; margin-top: 4px;">
+            <span class="lbl" style="font-weight: 700; color: #a855f7; font-size: 0.74rem;">배송 차량 및 기사 정보 (배송 시작 시 필수 입력)</span>
+            <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
+              <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px;">
+                <div>
+                  <label for="detail-delivery-car" style="font-size: 0.65rem; color: var(--text-muted); display: block; margin-bottom: 4px;">차량번호</label>
+                  <input type="text" id="detail-delivery-car" placeholder="예: 80아 1234" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; color: var(--text-primary); font-size: 0.78rem; width: 100%; font-family: var(--font-body); outline: none;">
+                </div>
+                <div>
+                  <label for="detail-delivery-driver" style="font-size: 0.65rem; color: var(--text-muted); display: block; margin-bottom: 4px;">기사님 성명</label>
+                  <input type="text" id="detail-delivery-driver" placeholder="예: 김배송" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; color: var(--text-primary); font-size: 0.78rem; width: 100%; font-family: var(--font-body); outline: none;">
+                </div>
+              </div>
+              <div>
+                <label for="detail-delivery-phone" style="font-size: 0.65rem; color: var(--text-muted); display: block; margin-bottom: 4px;">기사님 연락처</label>
+                <input type="tel" id="detail-delivery-phone" placeholder="예: 010-9876-5432" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; color: var(--text-primary); font-size: 0.78rem; width: 100%; font-family: var(--font-body); outline: none;">
+              </div>
+            </div>
+          </div>
+
+          <div style="border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: auto; display: flex; flex-direction: column; gap: 10px;">
+            <!-- Active workflow button controllers -->
+            <div class="workflow-controls" id="order-workflow-controls">
+              <!-- Dyn JS buttons like '생산 시작', '배송 시작', '완료 처리' -->
+            </div>
+
+            <!-- 라벨 출력 버튼 -->
+            <button class="primary-btn" id="btn-print-label" style="padding: 10px 14px; border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.3); color: var(--text-primary); transition: all 0.2s; width: 100%;" title="라벨 출력">
+              <i data-lucide="tag" style="width:16px;height:16px;color:var(--accent-purple);"></i>
+              <span>라벨 출력</span>
+            </button>
+
+            <div class="action-row" style="display: flex; gap: 8px; width: 100%;">
+              <button class="primary-btn" id="btn-edit-order" style="padding: 10px 14px; border-radius: 12px; font-weight: 600; cursor: pointer; display: none; align-items: center; justify-content: center; gap: 6px; background: rgba(0, 240, 255, 0.03); border: 1px solid var(--border-color); color: var(--text-primary); transition: all 0.2s; flex: 1;" title="오더 수정">
+                <i data-lucide="edit" style="width:16px;height:16px;color:var(--accent-cyan);"></i>
+                <span>오더 수정</span>
+              </button>
+              <button class="danger-btn cancel-btn" id="btn-delete-order" style="flex: 1; padding: 10px 14px; border-radius: 12px; font-weight: 600; cursor: pointer;">
+                오더 삭제/취소
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Beautiful Report Modal -->
+  <!-- Delivery Report Modal -->
+  <div class="modal-overlay" id="delivery-report-modal">
+    <div class="report-modal-content" style="max-width: 1160px; width: 96%;">
+      <!-- Modal Header -->
+      <header class="report-header">
+        <div class="report-brand">
+          <i data-lucide="truck" style="color: #a855f7; width: 22px; height: 22px;"></i>
+          <div>
+            <h3 style="margin: 0; font-family: var(--font-display);">(주)동호산업 배송대기 현황 리포트</h3>
+            <span class="report-date" id="delivery-report-generated-date">출력 일시: -</span>
+          </div>
+        </div>
+        <div class="report-header-actions" style="display: flex; gap: 8px; align-items: center;">
+          <button class="icon-btn" id="btn-refresh-delivery-report" title="새로고침" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+            <i data-lucide="refresh-cw" style="width: 15px; height: 15px; color: #a855f7;"></i>
+          </button>
+          <button class="icon-btn" id="btn-close-delivery-report" title="닫기">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- KPI Summary Cards -->
+      <div class="report-kpi-grid">
+        <div class="kpi-card-mini">
+          <span class="kpi-label">배송 대기 품목</span>
+          <span class="kpi-val" id="delivery-kpi-pending-count" style="color: var(--accent-orange);">0건</span>
+          <span class="kpi-sub" id="delivery-kpi-pending-rolls">총 0 롤</span>
+        </div>
+        <div class="kpi-card-mini">
+          <span class="kpi-label">배송대기 품목 (이송 중)</span>
+          <span class="kpi-val" id="delivery-kpi-active-count" style="color: var(--accent-cyan);">0건</span>
+          <span class="kpi-sub" id="delivery-kpi-active-rolls">총 0 롤</span>
+        </div>
+      </div>
+
+      <!-- Report Detailed Table -->
+      <div class="report-table-wrapper" style="margin-top: 15px;">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th style="width: 40px; text-align: center;"><input type="checkbox" id="chk-delivery-all"></th>
+              <th>오더번호</th>
+              <th>거래처명</th>
+              <th>제품 사양</th>
+              <th>수량(롤)</th>
+              <th>총중량(kg)</th>
+              <th style="width: 200px;">요청사항</th>
+              <th>배송 차량/기사 정보</th>
+              <th>배송대기/출발일시</th>
+            </tr>
+          </thead>
+          <tbody id="delivery-report-table-body">
+            <!-- Dyn JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Modal Footer -->
+      <footer class="report-footer">
+        <button class="secondary-btn" id="modal-delivery-btn-export-excel" style="padding: 10px 16px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; border-radius: 12px; background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); color: var(--text-primary); cursor: pointer;">
+          <i data-lucide="file-spreadsheet" style="color: var(--accent-green); width:16px; height:16px;"></i>
+          <span>엑셀 다운로드 (CSV)</span>
+        </button>
+        <button class="primary-btn" id="modal-delivery-btn-statement" style="padding: 10px 16px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; border-radius: 12px; cursor: pointer;" disabled>
+          <i data-lucide="file-text" style="width:16px; height:16px;"></i>
+          <span>거래명세서 출력 (선택)</span>
+        </button>
+        <button class="primary-btn" id="modal-delivery-btn-print" style="padding: 10px 16px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; border-radius: 12px; cursor: pointer;">
+          <i data-lucide="printer" style="width:16px; height:16px;"></i>
+          <span>인쇄 / PDF 저장</span>
+        </button>
+        <button class="secondary-btn" id="modal-delivery-btn-close" style="padding: 10px 16px; font-size: 0.8rem; border-radius: 12px; cursor: pointer; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); color: var(--text-primary);">
+          <span>닫기</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Delivery Completed Report Modal -->
+  <div class="modal-overlay" id="delivery-completed-report-modal">
+    <div class="report-modal-content" style="max-width: 1160px; width: 96%;">
+      <!-- Modal Header -->
+      <header class="report-header">
+        <div class="report-brand">
+          <i data-lucide="check-check" style="color: var(--accent-green); width: 22px; height: 22px;"></i>
+          <div>
+            <h3 style="margin: 0; font-family: var(--font-display);">(주)동호산업 배송완료 현황 리포트</h3>
+            <span class="report-date" id="delivery-completed-report-generated-date">출력 일시: -</span>
+          </div>
+        </div>
+        <div class="report-header-actions" style="display: flex; gap: 8px; align-items: center;">
+          <button class="icon-btn" id="btn-refresh-delivery-completed-report" title="새로고침" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+            <i data-lucide="refresh-cw" style="width: 15px; height: 15px; color: var(--accent-green);"></i>
+          </button>
+          <button class="icon-btn" id="btn-close-delivery-completed-report" title="닫기">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Date Range Selector for Completed Items -->
+      <div class="no-print" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 12px 16px; border-radius: 16px; margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); display: flex; align-items: center; gap: 4px;"><i data-lucide="calendar" style="width: 14px; height: 14px;"></i> 완료 품목 기간 설정:</span>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <input type="date" id="delivery-completed-report-start-date" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px 10px; color: var(--text-primary); font-size: 0.78rem; outline: none; font-family: var(--font-body);">
+            <span style="color: var(--text-muted); font-size: 0.78rem;">~</span>
+            <input type="date" id="delivery-completed-report-end-date" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px 10px; color: var(--text-primary); font-size: 0.78rem; outline: none; font-family: var(--font-body);">
+          </div>
+          <button id="btn-filter-delivery-completed-dates" class="primary-btn" style="padding: 6px 14px; font-size: 0.78rem; border-radius: 8px; font-weight: 700; cursor: pointer; width: auto;">조회</button>
+        </div>
+        <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">
+          * 해당 기간 내에 최종 납품이 완료된 건이 표시됩니다.
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="report-kpi-grid">
+        <div class="kpi-card-mini">
+          <span class="kpi-label">배송 완료 건수</span>
+          <span class="kpi-val" id="delivery-completed-kpi-count" style="color: var(--accent-green);">0건</span>
+          <span class="kpi-sub" id="delivery-completed-kpi-rolls">총 0 롤</span>
+        </div>
+        <div class="kpi-card-mini">
+          <span class="kpi-label">총 수송 중량</span>
+          <span class="kpi-val" id="delivery-completed-kpi-weight" style="color: var(--accent-cyan);">0 kg</span>
+          <span class="kpi-sub" id="delivery-completed-kpi-tons">0.00 톤 (Tons)</span>
+        </div>
+      </div>
+
+      <!-- Report Detailed Table -->
+      <div class="report-table-wrapper" style="margin-top: 15px;">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>오더번호</th>
+              <th>거래처명</th>
+              <th>제품 사양</th>
+              <th>수량(롤)</th>
+              <th>총중량(kg)</th>
+              <th style="width: 200px;">요청사항</th>
+              <th>배송 차량/기사 정보</th>
+              <th>출발일시</th>
+              <th>배송완료일시</th>
+            </tr>
+          </thead>
+          <tbody id="delivery-completed-report-table-body">
+            <!-- Dyn JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Modal Footer -->
+      <footer class="report-footer">
+        <button class="secondary-btn" id="modal-delivery-completed-btn-export-excel" style="padding: 10px 16px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; border-radius: 12px; background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); color: var(--text-primary); cursor: pointer;">
+          <i data-lucide="file-spreadsheet" style="color: var(--accent-green); width:16px; height:16px;"></i>
+          <span>엑셀 다운로드 (CSV)</span>
+        </button>
+        <button class="primary-btn" id="modal-delivery-completed-btn-print" style="padding: 10px 16px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; border-radius: 12px; cursor: pointer;">
+          <i data-lucide="printer" style="width:16px; height:16px;"></i>
+          <span>인쇄 / PDF 저장</span>
+        </button>
+        <button class="secondary-btn" id="modal-delivery-completed-btn-close" style="padding: 10px 16px; font-size: 0.8rem; border-radius: 12px; cursor: pointer; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); color: var(--text-primary);">
+          <span>닫기</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="report-modal">
+    <div class="report-modal-content" style="max-width: 1160px; width: 96%;">
+      <!-- Modal Header -->
+      <header class="report-header">
+        <div class="report-brand">
+          <i data-lucide="factory" style="color: var(--accent-cyan); width: 22px; height: 22px;"></i>
+          <div>
+            <h3 style="margin: 0; font-family: var(--font-display);">(주)동호산업 미완료 오더 생산 리포트</h3>
+            <span class="report-date" id="report-generated-date">출력 일시: -</span>
+          </div>
+        </div>
+        <div class="report-header-actions" style="display: flex; gap: 8px; align-items: center;">
+          <button class="icon-btn" id="btn-refresh-production-report" title="새로고침" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+            <i data-lucide="refresh-cw" style="width: 15px; height: 15px; color: var(--accent-cyan);"></i>
+          </button>
+          <button class="icon-btn" id="btn-close-report" title="닫기">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Report Line Filter Tabs -->
+      <div class="filter-chips no-print" style="margin: 0 0 16px 0; background: rgba(255,255,255,0.02); padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border-color);" id="report-line-filter-chips">
+        <button class="chip active" data-report-line="all">전체 라인</button>
+        <button class="chip" data-report-line="SB1라인">SB1라인 (3.5M)</button>
+        <button class="chip" data-report-line="SB2라인">SB2라인 (2.8M)</button>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="report-kpi-grid">
+        <div class="kpi-card-mini">
+          <span class="kpi-label">미완료 총 오더</span>
+          <span class="kpi-val" id="report-kpi-count">0건</span>
+          <span class="kpi-sub" id="report-kpi-count-split">대기 0 | 생산중 0</span>
+        </div>
+        <div class="kpi-card-mini">
+          <span class="kpi-label">생산 예정 수량</span>
+          <span class="kpi-val" id="report-kpi-rolls">0롤</span>
+          <span class="kpi-sub">총 오더 롤 수 합계</span>
+        </div>
+        <div class="kpi-card-mini">
+          <span class="kpi-label">생산 예정 중량</span>
+          <span class="kpi-val" id="report-kpi-weight">0 kg</span>
+          <span class="kpi-sub" id="report-kpi-weight-tons">0.00 톤 (Tons)</span>
+        </div>
+      </div>
+
+
+
+      <!-- Report Detailed Table -->
+      <div class="report-table-wrapper">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>오더번호</th>
+              <th>거래처명</th>
+              <th>제품 규격 및 사양</th>
+              <th style="width: 200px;">요청사항</th>
+              <th class="txt-right">수량</th>
+              <th class="txt-right">총중량</th>
+              <th>납기일자</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody id="report-table-body">
+            <!-- Dyn JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Modal Footer -->
+      <footer class="report-footer">
+        <button class="secondary-btn" id="modal-btn-export-excel" style="padding: 10px 16px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; border-radius: 12px; background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); color: var(--text-primary); cursor: pointer;">
+          <i data-lucide="file-spreadsheet" style="color: var(--accent-green); width:16px; height:16px;"></i>
+          <span>엑셀 다운로드 (CSV)</span>
+        </button>
+        <button class="primary-btn" id="modal-btn-print" style="padding: 10px 16px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; border-radius: 12px; cursor: pointer;">
+          <i data-lucide="printer" style="width:16px; height:16px;"></i>
+          <span>인쇄 / PDF 저장</span>
+        </button>
+        <button class="secondary-btn" id="modal-btn-close" style="padding: 10px 16px; font-size: 0.8rem; border-radius: 12px; cursor: pointer; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); color: var(--text-primary);">
+          <span>닫기</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Production Schedule Modal -->
+  <div class="modal-overlay" id="schedule-modal">
+    <div class="report-modal-content" style="max-width: 1160px; width: 96%;">
+      <!-- Modal Header -->
+      <header class="report-header">
+        <div class="report-brand">
+          <i data-lucide="list-ordered" style="color: var(--accent-orange); width: 22px; height: 22px;"></i>
+          <div>
+            <h3 style="margin: 0; font-family: var(--font-display); color: var(--text-primary);">(주)동호산업 생산 순서 스케줄 관리</h3>
+            <span class="report-date" style="font-size: 0.76rem; color: var(--text-secondary);">대기 중인 오더의 생산 우선순위를 설정합니다.</span>
+          </div>
+        </div>
+        <button class="icon-btn" id="btn-close-schedule" title="닫기" style="background: none; border: none; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;">
+          <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+        </button>
+      </header>
+
+      <!-- Schedule Line Filter Tabs inside Modal -->
+      <div class="no-print" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+          <div class="filter-chips" style="margin: 0; background: rgba(255,255,255,0.02); padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border-color);" id="schedule-line-filter-chips">
+            <button class="chip" data-schedule-line="SB1라인">SB1라인 (3.5M)</button>
+            <button class="chip active" data-schedule-line="SB2라인">SB2라인 (2.8M)</button>
+          </div>
+          
+          <!-- Dropdown for past schedules -->
+          <div style="display: flex; gap: 6px; align-items: center; background: rgba(255,255,255,0.02); padding: 6px 12px; border-radius: 12px; border: 1px solid var(--border-color);">
+            <label for="select-past-schedule" style="font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap;">스케줄 선택:</label>
+            <select id="select-past-schedule" style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 0.76rem; border-radius: 8px; padding: 4px 8px; outline: none; cursor: pointer; max-width: 250px;">
+              <option value="current">현재 대기 스케줄</option>
+            </select>
+          </div>
+        </div>
+        
+        <button class="primary-btn" id="btn-save-schedule" style="padding: 10px 16px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; border-radius: 12px; background: var(--accent-orange) !important; border: 1px solid var(--accent-orange); color: #000000; cursor: pointer;" title="현재 생산 순서 스케줄을 고정하여 저장하고 PDF로 다운로드합니다.">
+          <i data-lucide="lock" style="width:15px; height:15px;"></i>
+          <span style="font-weight: 700;">스케줄 고정 및 저장</span>
+        </button>
+      </div>
+
+      <!-- Schedule List Table wrapper -->
+      <div class="report-table-wrapper" style="margin-top: 15px;">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th style="width: 60px; text-align: center;">순위</th>
+              <th style="width: 100px;">오더번호</th>
+              <th style="width: 140px;">거래처명</th>
+              <th>제품 규격 및 사양 (품명)</th>
+              <th style="width: 220px;">요청사항</th>
+              <th style="width: 80px; text-align: right;">수량</th>
+              <th style="width: 90px; text-align: right;">총중량</th>
+              <th style="width: 100px;">납기일자</th>
+              <th style="width: 80px; text-align: center;" class="no-print">드래그</th>
+            </tr>
+          </thead>
+          <tbody id="schedule-table-body">
+            <!-- Populated dynamically by JS -->
+          </tbody>
+        </table>
+        <div class="empty-list" id="schedule-empty" style="display: none; padding: 40px 0;">
+          <i data-lucide="list-todo" style="width: 24px; height: 24px; color: var(--text-muted); margin-bottom: 8px;"></i>
+          <p>대기 중인 오더가 없습니다.</p>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <footer class="report-footer" style="justify-content: flex-end; margin-top: 15px;">
+        <button class="primary-btn" id="modal-schedule-btn-print" style="padding: 10px 16px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; border-radius: 12px; cursor: pointer; margin-right: 8px;">
+          <i data-lucide="printer" style="width:16px; height:16px;"></i>
+          <span>인쇄 / PDF 저장</span>
+        </button>
+        <button class="secondary-btn" id="modal-schedule-btn-close" style="padding: 10px 24px; font-size: 0.8rem; border-radius: 12px; cursor: pointer; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); color: var(--text-primary);">
+          <span>닫기</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Color Manager Modal -->
+  <div class="modal-overlay" id="color-manager-modal">
+    <div class="report-modal-content" style="max-width: 500px; padding: 20px;">
+      <!-- Modal Header -->
+      <header class="report-header" style="margin-bottom: 15px; padding-bottom: 10px;">
+        <div class="report-brand">
+          <i data-lucide="palette" style="color: var(--accent-cyan); width: 20px; height: 20px;"></i>
+          <h3 style="margin: 0; font-family: var(--font-display); font-size: 1.1rem;">원단 컬러 규격 관리</h3>
+        </div>
+        <button class="icon-btn" id="btn-close-color-manager" title="닫기">
+          <i data-lucide="x"></i>
+        </button>
+      </header>
+
+      <!-- Color Add Form -->
+      <form id="form-add-color" style="display: flex; flex-direction: column; gap: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 16px; padding: 14px; margin-bottom: 15px;">
+        <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-secondary); margin-bottom: -4px;">신규 원단 컬러 규격 추가</span>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div class="form-group" style="margin:0; display:flex; flex-direction:column; gap:4px;">
+            <label for="new-color-name" style="font-size:0.68rem; font-weight:600; color:var(--text-secondary);">색상명 (한글) <span class="required">*</span></label>
+            <input type="text" id="new-color-name" placeholder="예: 오렌지" required style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 8px 10px; border-radius: 10px; color: var(--text-primary); font-size: 0.78rem; outline: none; width:100%;">
+          </div>
+          <div class="form-group" style="margin:0; display:flex; flex-direction:column; gap:4px;">
+            <label for="new-color-code" style="font-size:0.68rem; font-weight:600; color:var(--text-secondary);">색상코드 (영문) <span class="required">*</span></label>
+            <input type="text" id="new-color-code" placeholder="예: ORANGE" required style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 8px 10px; border-radius: 10px; color: var(--text-primary); font-size: 0.78rem; outline: none; width:100%;">
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <label for="new-color-hex" style="font-size:0.68rem; font-weight:600; color:var(--text-secondary); margin:0;">표시 색상 (Hex):</label>
+            <input type="color" id="new-color-hex" value="#f97316" style="background: none; border: none; width: 34px; height: 26px; cursor: pointer; padding: 0;">
+          </div>
+          <button type="submit" class="primary-btn" style="padding: 8px 16px; font-size: 0.78rem; border-radius: 10px; cursor: pointer; width: auto; font-weight:700;">컬러 추가</button>
+        </div>
+      </form>
+
+      <!-- Colors List -->
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing:0.5px;">등록된 컬러 리스트</span>
+        <div id="color-manager-list" style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px;">
+          <!-- Will be populated dynamically by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delivery Statement Modal -->
+  <div class="modal-overlay" id="delivery-statement-modal">
+    <div class="report-modal-content" style="max-width: 860px; width: 96%; max-height: 90vh; overflow-y: auto;">
+      <!-- Modal Header -->
+      <header class="report-header">
+        <div class="report-brand">
+          <i data-lucide="file-text" style="color: var(--accent-purple); width: 22px; height: 22px;"></i>
+          <div>
+            <h3 style="margin: 0; font-family: var(--font-display);">거래명세서 출력 미리보기</h3>
+            <span class="report-date">인쇄 시 보관용, 물류회사용, 거래처용 총 3장이 페이지별로 분할되어 인쇄됩니다.</span>
+          </div>
+        </div>
+        <button class="icon-btn" id="btn-close-delivery-statement" title="닫기">
+          <i data-lucide="x"></i>
+        </button>
+      </header>
+
+      <!-- Statement Pages Container -->
+      <div id="delivery-statement-pages-container" class="statement-print-container">
+        <!-- Will be dynamically populated by JS -->
+      </div>
+
+      <!-- Modal Footer -->
+      <footer class="report-footer" style="justify-content: flex-end; gap: 8px; margin-top: 15px;">
+        <button class="secondary-btn" id="btn-add-manual-item" style="padding: 10px 16px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; border-radius: 12px; cursor: pointer; border-color: var(--accent-cyan); color: var(--accent-cyan); background: rgba(0, 240, 255, 0.05);">
+          <i data-lucide="plus" style="width:16px; height:16px;"></i>
+          <span>수기 품목 추가</span>
+        </button>
+        <button class="primary-btn" id="btn-download-delivery-statement-pdf" style="padding: 10px 16px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; border-radius: 12px; cursor: pointer; background: var(--accent-cyan); border-color: var(--accent-cyan); color: #000000;">
+          <i data-lucide="download" style="width:16px; height:16px;"></i>
+          <span>PDF 다운로드</span>
+        </button>
+        <button class="secondary-btn" id="btn-close-delivery-statement-footer" style="padding: 10px 24px; font-size: 0.8rem; border-radius: 12px; cursor: pointer; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); color: var(--text-primary);">
+          <span>닫기</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Order Label Modal -->
+  <div class="modal-overlay" id="order-label-modal">
+    <div class="report-modal-content" style="max-width: 960px; width: 96%; max-height: 90vh; display: flex; flex-direction: column;">
+      <!-- Modal Header -->
+      <header class="report-header">
+        <div class="report-brand">
+          <i data-lucide="tag" style="color: var(--accent-purple); width: 22px; height: 22px;"></i>
+          <div>
+            <h3 style="margin: 0; font-family: var(--font-display);">제품 라벨 출력 미리보기</h3>
+            <span class="report-date">실물 규격(10.3cm x 13.2cm)에 맞게 렌더링되며, 인쇄 대화상자에서 자동 회전 및 분할됩니다.</span>
+          </div>
+        </div>
+        <button class="icon-btn" id="btn-close-label" title="닫기">
+          <i data-lucide="x"></i>
+        </button>
+      </header>
+
+      <!-- Modal Body -->
+      <div style="display: flex; gap: 20px; flex: 1; overflow: hidden; padding: 15px 0;">
+        <!-- Left: Configuration Panel (no-print) -->
+        <div class="no-print" style="width: 280px; display: flex; flex-direction: column; gap: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 15px; overflow-y: auto;">
+          <h4 style="margin: 0 0 5px 0; font-size: 0.9rem; color: var(--text-primary);">라벨 인쇄 설정</h4>
+          
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700;">Lot No</label>
+            <input type="text" id="label-input-lot-no" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; color: var(--text-primary); font-size: 0.78rem; width: 100%; font-family: var(--font-body); outline: none;">
+          </div>
+          
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700;">바코드 번호</label>
+            <input type="text" id="label-input-barcode" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; color: var(--text-primary); font-size: 0.78rem; width: 100%; font-family: var(--font-body); outline: none;">
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700;">등급 (가로형 전용)</label>
+            <input type="text" id="label-input-grade" value="A" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; color: var(--text-primary); font-size: 0.78rem; width: 100%; font-family: var(--font-body); outline: none;">
+          </div>
+          
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <label style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700;">출력 매수 (장)</label>
+              <input type="number" id="label-input-copies" min="1" max="100" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; color: var(--text-primary); font-size: 0.78rem; width: 100%; font-family: var(--font-body); outline: none;">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <label style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700;">무게 (Kg)</label>
+              <input type="number" id="label-input-weight" step="0.1" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; color: var(--text-primary); font-size: 0.78rem; width: 100%; font-family: var(--font-body); outline: none;">
+            </div>
+          </div>
+          
+          <div style="margin-top: 10px; font-size: 0.65rem; color: var(--text-muted); line-height: 1.4;">
+            <p style="margin: 0 0 5px 0; font-weight: 700; color: var(--text-secondary);">💡 도움말</p>
+            - 농업용 부직포 품목은 자동으로 가로형(13.2cm x 10.3cm) 라벨로 전환됩니다.<br>
+            - 바코드 번호를 수정하면 하단의 스캔용 바코드 이미지가 즉시 업데이트됩니다.
+          </div>
+        </div>
+
+        <!-- Right: Label Preview Scroll Area -->
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 12px; padding: 20px;" id="label-preview-scroll-container">
+          <div id="label-pages-container" class="label-print-container">
+            <!-- Will be dynamically populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <footer class="report-footer" style="justify-content: flex-end; gap: 8px; margin-top: 0; padding-top: 15px;">
+        <button class="primary-btn" id="btn-download-label-pdf" style="padding: 10px 16px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center; border-radius: 12px; cursor: pointer; background: var(--accent-cyan); border-color: var(--accent-cyan); color: #000000;">
+          <i data-lucide="download" style="width:16px; height:16px;"></i>
+          <span id="btn-download-label-pdf-text">라벨 PDF 다운로드 (N장 출력)</span>
+        </button>
+        <button class="secondary-btn" id="btn-close-label-footer" style="padding: 10px 24px; font-size: 0.8rem; border-radius: 12px; cursor: pointer; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); color: var(--text-primary);">
+          <span>닫기</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Firebase App, Firestore & Auth Compat SDK CDN -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+  <!-- Floating Chatbot Toggle Button -->
+  <button id="chatbot-toggle-btn" class="chatbot-toggle-btn" title="빵대리 AI 도움말">
+    <i data-lucide="message-square" id="chatbot-icon-open"></i>
+    <i data-lucide="x" id="chatbot-icon-close" style="display: none;"></i>
+    <span class="chatbot-badge">AI</span>
+  </button>
+
+  <!-- Chatbot Panel -->
+  <div id="chatbot-panel" class="chatbot-panel-card">
+    <div class="chatbot-header">
+      <div class="chatbot-title-container">
+        <div class="chatbot-avatar">
+          <img src="logo.png" alt="DH">
+        </div>
+        <div>
+          <h4>빵대리 AI 도우미</h4>
+          <span class="chatbot-status"><span class="chatbot-dot"></span>실시간 시스템 가이드</span>
+        </div>
+      </div>
+      <button type="button" id="btn-close-chatbot" title="닫기" style="background: none; border: none; cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center;">
+        <i data-lucide="minus" style="width: 18px; height: 18px; color: var(--text-muted);"></i>
+      </button>
+    </div>
+    <div id="chatbot-messages" class="chatbot-messages-container">
+      <!-- Message history will be populated by JS -->
+    </div>
+    <div class="chatbot-suggestions-container" id="chatbot-suggestions">
+      <!-- Suggestion chips will be populated by JS -->
+    </div>
+    <form id="chatbot-form" class="chatbot-input-container">
+      <input type="text" id="chatbot-input" placeholder="질문을 입력하세요... (예: 오더 수정)" autocomplete="off">
+      <button type="submit" id="btn-send-chatbot" title="전송">
+        <i data-lucide="send" style="width: 16px; height: 16px;"></i>
+      </button>
+    </form>
+  </div>
+
+  <!-- Core Logic Script -->
+  <script src="app.js?v=3.7"></script>
+</body>
+</html>
